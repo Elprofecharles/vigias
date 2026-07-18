@@ -1030,9 +1030,23 @@ async function eliminarEstudiante(id, nombre) {
 }
 
 // ═══════════════════════════════════════════════════
-// INIT — Auto-conectar si ya hay credenciales
+// INIT — Credenciales fijas + auto-conectar
 // ═══════════════════════════════════════════════════
+const SUPABASE_URL = "https://nqohozfstpcsrtltlsja.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5xb2hvemZzdHBjc3J0bHRsc2phIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzNzQzMTEsImV4cCI6MjA5OTk1MDMxMX0.5Z5RDqPg060yTv4xhdsbN8eRW--ZVU4EVmxTFosFOnU";
+
 (async function init() {
+  // 1. Intentar credenciales fijas primero
+  try {
+    supabase_client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const { error } = await supabase_client.from("estudiantes").select("id").limit(1);
+    if (!error) {
+      await iniciarApp();
+      return;
+    }
+  } catch(e) { console.log("Credenciales fijas fallaron, usando localStorage", e); }
+
+  // 2. Intentar localStorage
   const url = localStorage.getItem("vigias_sb_url");
   const key = localStorage.getItem("vigias_sb_key");
   if (url && key) {
@@ -1045,6 +1059,8 @@ async function eliminarEstudiante(id, nombre) {
       }
     } catch(e) {}
   }
+
+  // 3. Mostrar pantalla de setup
   document.getElementById("setup-screen").style.display = "flex";
 })();
 </script>
