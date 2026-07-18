@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0D5C3A">
 <title>Vigías Ambientales</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
 <style>
 :root {
   --verde: #16A363;
@@ -479,23 +479,28 @@ let cursosAbiertos = {};
 // SETUP Y CONEXIÓN SUPABASE
 // ═══════════════════════════════════════════════════
 async function conectarSupabase() {
-  const url = document.getElementById("sb-url").value.trim();
+  let url = document.getElementById("sb-url").value.trim();
   const key = document.getElementById("sb-key").value.trim();
   if (!url || !key) { toast("⚠️ Completa los dos campos"); return; }
+  url = url.replace(//rest/v1/?$/, "").replace(//+$/, "");
   if (!url.startsWith("https://")) { toast("⚠️ La URL debe empezar con https://"); return; }
-
+  const btn = document.querySelector(".btn-setup");
+  btn.textContent = "Conectando...";
+  btn.disabled = true;
   try {
     supabase_client = window.supabase.createClient(url, key);
-    // Test connection
-    const { error } = await supabase_client.from("estudiantes").select("id").limit(1);
-    if (error) throw error;
-
+    const { data, error } = await supabase_client.from("estudiantes").select("id").limit(1);
+    if (error) throw new Error(error.message);
     localStorage.setItem("vigias_sb_url", url);
     localStorage.setItem("vigias_sb_key", key);
     await iniciarApp();
   } catch(e) {
-    console.error(e);
-    toast("❌ Error de conexión. Verifica URL y clave, y que el SQL ya fue ejecutado.");
+    console.error("Conexion fallida:", e);
+    let msg = "Error de conexion. Verifica URL y clave.";
+    if (e.message && e.message.includes("relation")) msg = "Tablas no encontradas. Ejecutaste el SQL?";
+    toast("❌ " + msg);
+    btn.textContent = "🔗 Conectar y entrar";
+    btn.disabled = false;
   }
 }
 
